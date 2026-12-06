@@ -57,11 +57,11 @@ static std::atomic<uint32_t> clockIntervalUs{0};
 static std::atomic<uint32_t> midiDrops{0}; // clock ticks the USB stack refused
 static std::atomic<HeartState> heartState{HeartState::NoFinger};
 static std::atomic<bool> readingOk{false};
-static std::atomic<int> feedbackSwitch{0}; // -1 = −, 0 = follow, +1 = +
-static std::atomic<int> rateSwitch{0};     // -1 = slow, 0 = medium, +1 = fast
-static std::atomic<int> transportWanted{MODE_STOP}; // from the switch, applied by the clock task
-static std::atomic<int> transportMode{MODE_STOP};   // what the clock task has applied
-static std::atomic<bool> transportStopSeen{false};  // a stop was wanted since the clock task last looked
+static std::atomic<int> feedbackSwitch{0};           // -1 = −, 0 = follow, +1 = +
+static std::atomic<int> rateSwitch{0};               // -1 = slow, 0 = medium, +1 = fast
+static std::atomic<int> transportWanted{MODE_STOP};  // from the switch, applied by the clock task
+static std::atomic<int> transportMode{MODE_STOP};    // what the clock task has applied
+static std::atomic<bool> transportStopSeen{false};   // a stop was wanted since the clock task last looked
 static std::atomic<uint32_t> clockSentIntervalUs{0}; // interval the clock actually uses (held in stepped mode)
 // For the transport LED
 static std::atomic<uint32_t> ticksSinceStart{0}; // clock ticks sent since the last Start
@@ -125,17 +125,20 @@ static const char *stateName(HeartState s)
 
 static const char *feedbackName(int pos)
 {
-  return pos < 0 ? "minus" : pos > 0 ? "plus" : "follow";
+  return pos < 0 ? "minus" : pos > 0 ? "plus"
+                                     : "follow";
 }
 
 static const char *modeName(int mode)
 {
-  return mode == MODE_STOP ? "stop" : mode == MODE_RUN ? "run" : "stepped";
+  return mode == MODE_STOP ? "stop" : mode == MODE_RUN ? "run"
+                                                       : "stepped";
 }
 
 static const char *rateName(int pos)
 {
-  return pos < 0 ? RATE_SLOW.name : pos > 0 ? RATE_FAST.name : RATE_MEDIUM.name;
+  return pos < 0 ? RATE_SLOW.name : pos > 0 ? RATE_FAST.name
+                                            : RATE_MEDIUM.name;
 }
 
 static bool sensorPresent()
@@ -303,7 +306,8 @@ static float bpmOf(uint32_t intervalUs)
 // -1 / 0 / +1, with differences smaller than minimum counting as 0
 static int direction(float delta, float minimum)
 {
-  return delta >= minimum ? 1 : delta <= -minimum ? -1 : 0;
+  return delta >= minimum ? 1 : delta <= -minimum ? -1
+                                                  : 0;
 }
 
 // Advances a fixed phase by the current interval each tick, so tempo changes
@@ -319,9 +323,9 @@ static void clockTask(void *)
   int64_t next = esp_timer_get_time();
   uint32_t held = clockIntervalUs.load(); // heart rate tempo, before the multiplier
   bool gliding = true;
-  uint32_t tick = 0;     // index of the next tick since Start (0 = beat 1); counts
-                         // only ticks that went out, so it matches the DAW's count
-  uint32_t failRun = 0;  // ticks in a row that couldn't be sent
+  uint32_t tick = 0;    // index of the next tick since Start (0 = beat 1); counts
+                        // only ticks that went out, so it matches the DAW's count
+  uint32_t failRun = 0; // ticks in a row that couldn't be sent
   for (;;)
   {
     int mode = transportMode.load();
@@ -445,7 +449,8 @@ static void sensorTask(void *)
   bool configChanged = false;
   // Every change, from a serial command or a DAW CC (`source`, e.g. "cc23=70"),
   // is logged and published the same way
-  auto paramChanged = [&](int id, float oldValue, float newValue, const char *source) {
+  auto paramChanged = [&](int id, float oldValue, float newValue, const char *source)
+  {
     char from[24], to[24];
     runtime.format(id, oldValue, from, sizeof(from));
     runtime.format(id, newValue, to, sizeof(to));
@@ -459,14 +464,16 @@ static void sensorTask(void *)
   // Serial commands (set, get, save, ...). `save` writes flash, which can delay
   // a clock tick by a few ms.
   ParamConsole console(runtime, nvs, printLine,
-                       [&](int id, float oldValue, float newValue) { paramChanged(id, oldValue, newValue, nullptr); });
+                       [&](int id, float oldValue, float newValue)
+                       { paramChanged(id, oldValue, newValue, nullptr); });
   // CCs from the DAW: same checks and live rules as `set`, not saved
   MidiControl midiControl;
   // The rate switch changes rate_preset when it moves; at boot its position
   // applies only when no saved preset was loaded (CC 22 and set change it too)
   RateSwitchSource rateSwitchSource(!runtime.loadedFromStore(params::RATE_PRESET));
   const MidiControl::Changed ccChanged = paramChanged;
-  const MidiControl::Rejected ccRejected = [](const char *error, const char *source) {
+  const MidiControl::Rejected ccRejected = [](const char *error, const char *source)
+  {
     Serial.printf("param: %s refused: %s\r\n", source, error);
   };
   bool collecting = false;
@@ -601,7 +608,7 @@ void setup()
   rgbLedWrite(LED_PIN, 0, 0, 0); // the LEDs keep their last colour across resets
   rgbLedWrite(TRANSPORT_LED_PIN, 0, 0, 0);
   Serial.setRxBufferSize(512); // room for a few setting commands between reads
-  Serial.begin(115200); // DevKit: hardware UART (COM port); XIAO: USB CDC next to MIDI
+  Serial.begin(115200);        // DevKit: hardware UART (COM port); XIAO: USB CDC next to MIDI
 #if ARDUINO_USB_CDC_ON_BOOT
   // USB CDC drops what it can't send: nothing at all while the host has DTR clear
   // (no monitor open), and with a 0 ms timeout also the tail of a line when the
@@ -668,7 +675,8 @@ static void readSwitches(uint32_t now)
     if (bootButton.update(digitalRead(BOOT_BUTTON_PIN) == LOW, false, now) && bootButton.position() < 0)
     {
       int m = transportWanted.load();
-      setTransport(m == MODE_STOP ? MODE_RUN : m == MODE_RUN ? MODE_STEPPED : MODE_STOP);
+      setTransport(m == MODE_STOP ? MODE_RUN : m == MODE_RUN ? MODE_STEPPED
+                                                             : MODE_STOP);
     }
   }
 }
@@ -697,17 +705,15 @@ static void updateLed(uint32_t now)
     if (readingOk.load() || !live(params::LED_SHOW_EVERY_MISS))
       g = level;
     else
-    {
-      r = level;
-      g = amberGreen;
-    }
+      // Missed or rejected reading: green blinks (4 Hz) until the next accepted one
+      g = (now / 500) % 2 ? level : std::max(1, level / 3);
     break;
   }
 
   uint32_t color = (uint32_t)r << 16 | (uint32_t)g << 8 | b;
   if (color != lastColor)
   {
-    rgbLedWrite(LED_PIN, r, g, b);
+    rgbLedWrite(LED_PIN, g, r, b);
     lastColor = color;
   }
 }
@@ -716,7 +722,9 @@ static void updateLed(uint32_t now)
 static void updateTransportLed(uint32_t now)
 {
   static uint32_t lastBeat = UINT32_MAX, beatAtMs = 0, lastColor = 0xFFFFFFFF;
-  auto dirColor = [](int dir) { return dir > 0 ? COLOR_FASTER : dir < 0 ? COLOR_SLOWER : COLOR_STEADY; };
+  auto dirColor = [](int dir)
+  { return dir > 0 ? COLOR_FASTER : dir < 0 ? COLOR_SLOWER
+                                            : COLOR_STEADY; };
 
   Rgb c = COLOR_STEADY;
   int level = 0;
@@ -770,12 +778,13 @@ static void updateTransportLed(uint32_t now)
   }
 
   // Dim the full-scale colour to the level, keeping a lit channel at least 1
-  auto dim = [&](uint8_t v) { return (uint8_t)(v ? std::max(1, (v * level + 254) / 255) : 0); };
+  auto dim = [&](uint8_t v)
+  { return (uint8_t)(v ? std::max(1, (v * level + 254) / 255) : 0); };
   uint8_t r = level ? dim(c.r) : 0, g = level ? dim(c.g) : 0, b = level ? dim(c.b) : 0;
   uint32_t color = (uint32_t)r << 16 | (uint32_t)g << 8 | b;
   if (color != lastColor)
   {
-    rgbLedWrite(TRANSPORT_LED_PIN, r, g, b);
+    rgbLedWrite(TRANSPORT_LED_PIN, g, r, b);
     lastColor = color;
   }
 }

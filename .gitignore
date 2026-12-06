@@ -3,6 +3,7 @@
 .vscode/c_cpp_properties.json
 .vscode/launch.json
 .vscode/ipch
+.stl
 
 # Machine-specific PlatformIO settings (ports)
 platformio_local.ini

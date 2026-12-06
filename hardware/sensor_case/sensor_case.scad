@@ -10,7 +10,7 @@
 // top), z away from the skin (z = 0 is the skin face). All sizes in mm.
 // See README.md next to this file for printing and assembly.
 
-part = "all"; // [all, body, lid, felt]
+part = "all"; // [all, body, lid, felt, pad]
 
 /* [Sensor module (DFRobot SEN0344): measure and adjust] */
 sensor_w = 22;      // board side along x
@@ -65,12 +65,21 @@ post_size = 2;
 post_inset = 1.5;   // post centre from the board edge
 press_squeeze = 0.2;
 
+/* [Soft pad on the skin face (TPU, replaces the felt)] */
+pad_t = 1.0;          // pad thickness
+pad_hole_margin = 0.3; // snug: TPU stretches, so less than the felt's 0.5
+pad_ring_w = 1.2;     // light-blocking ring around the window (0 = none)
+pad_ring_h = 0.0;     // how far the ring stands above the pad; if > 0, add it to
+                      // felt_proud's target below
+
+
 /* [Felt on the skin face] */
 // The felt covers the skin face and blocks stray light. The sensor glass stands
 // this far out of the case face, into the felt hole, so it touches the skin once
 // the felt is lightly compressed. Roughly half the felt thickness.
 felt_proud = 0.5;
 felt_hole_margin = 0.5; // felt hole this much larger than the window on each side
+
 
 $fn = 48;
 
@@ -176,6 +185,21 @@ module lid() {
   }
 }
 
+
+module pad() {
+  hw = open_w + 2 * pad_hole_margin;
+  hh = open_h + 2 * pad_hole_margin;
+  difference() {
+    union() {
+      linear_extrude(pad_t) offset(1) offset(-1) square([outer_w, outer_l]); // rounded corners
+      if (pad_ring_w > 0 && pad_ring_h > 0)
+        translate([win_cx, win_cy, pad_t - 0.01]) linear_extrude(pad_ring_h + 0.01)
+          rounded_rect(hw + 2 * pad_ring_w, hh + 2 * pad_ring_w, 1.2);
+    }
+    translate([win_cx, win_cy, -1]) linear_extrude(pad_t + pad_ring_h + 2) rounded_rect(hw, hh, 0.8);
+  }
+}
+
 // Felt cutting template: the skin face of the body (without the strap loops),
 // with the window hole. Export as SVG/DXF and print at 100 %.
 module felt() {
@@ -195,9 +219,10 @@ module socket_preview() {
 if (part == "body") body();
 else if (part == "lid") lid();
 else if (part == "felt") felt();
+else if (part == "pad") pad();
 else {
   color("black") body();
   color("darkslategray", 0.6) translate([0, 0, body_h + 15]) mirror([0, 0, 1]) translate([0, 0, -lid_t]) lid();
-  color("dimgray") translate([0, 0, -10]) linear_extrude(1.5) felt();
+  color("dimgray") translate([0, 0, -10]) pad();
   socket_preview();
 }

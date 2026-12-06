@@ -67,8 +67,10 @@ struct Rig
   MemStore store;
   std::vector<std::string> lines;
   std::vector<std::string> changes;
-  ParamConsole console{params, store, [this](const char *l) { lines.push_back(l); },
-                       [this](int id, float o, float n) {
+  ParamConsole console{params, store, [this](const char *l)
+                       { lines.push_back(l); },
+                       [this](int id, float o, float n)
+                       {
                          char buf[80];
                          std::snprintf(buf, sizeof(buf), "%s %g -> %g", def(id).name, o, n);
                          changes.push_back(buf);
@@ -367,7 +369,9 @@ void test_cmd_set_errors(void)
 void test_cmd_get_lists_everything(void)
 {
   Rig r;
-  TEST_ASSERT_EQUAL_STRING("ok get count=25", r.run("get").c_str());
+  char expected[32];
+  std::snprintf(expected, sizeof(expected), "ok get count=%d", (int)COUNT);
+  TEST_ASSERT_EQUAL_STRING(expected, r.run("get").c_str());
   TEST_ASSERT_EQUAL(COUNT + 1, (int)r.lines.size());
   TEST_ASSERT_EQUAL_STRING(
       "param step_beats int 16 min=1 max=64 default=16 \"stepped mode: beats the tempo holds (power of two)\"",
@@ -406,7 +410,7 @@ void test_cmd_save_and_reset(void)
   r.changes.clear();
   TEST_ASSERT_EQUAL_STRING("ok reset", r.run("reset").c_str());
   TEST_ASSERT_EQUAL(settings::STEP_BEATS, r.params.getInt(STEP_BEATS));
-  TEST_ASSERT_EQUAL(1, (int)r.changes.size()); // step_beats; led_level was already back
+  TEST_ASSERT_EQUAL(1, (int)r.changes.size());      // step_beats; led_level was already back
   TEST_ASSERT_EQUAL(2, (int)r.store.values.size()); // the saved values survive a restart
   TEST_ASSERT_EQUAL_STRING("ok saved", r.run("save").c_str());
   TEST_ASSERT_EQUAL(0, (int)r.store.values.size()); // defaults aren't stored
@@ -525,12 +529,14 @@ struct CcRig
       control.feed(p.b);
     control.apply(
         params,
-        [this](int id, float o, float n, const char *source) {
+        [this](int id, float o, float n, const char *source)
+        {
           char buf[80];
           std::snprintf(buf, sizeof(buf), "%s %g -> %g (%s)", def(id).name, o, n, source);
           changes.push_back(buf);
         },
-        [this](const char *error, const char *source) { refused.push_back(std::string(source) + ": " + error); });
+        [this](const char *error, const char *source)
+        { refused.push_back(std::string(source) + ": " + error); });
   }
 };
 
@@ -713,7 +719,8 @@ void test_cmd_save_reports_a_store_failure(void)
   Params params;
   FailingStore store;
   std::vector<std::string> lines;
-  ParamConsole console(params, store, [&](const char *l) { lines.push_back(l); });
+  ParamConsole console(params, store, [&](const char *l)
+                       { lines.push_back(l); });
   console.handleLine("set led_level 40");
   console.handleLine("save");
   TEST_ASSERT_EQUAL_STRING("err save failed", lines.back().c_str());
